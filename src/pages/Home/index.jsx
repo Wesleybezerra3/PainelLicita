@@ -1,73 +1,111 @@
-import { useEffect, useState } from "react";
-import ApresentacaoCard from "../../components/ApresentacaoCard";
+import { useEffect, useState, useContext } from "react";
+import ApresentacaoCard from "../../templates/ApresentacaoCard";
 import style from "./style.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons";
-import TemplateModel from "../../components/TemplateModel";
+import { UserContext } from "../../context/Context";
+
 import imgBack1 from "../../assets/background.png";
 import imgBack2 from "../../assets/background2.png";
-import { useContext } from "react";
-import { UserContext } from "../../context/Context";
-import tabela from '../../assets/Imagem3.png';
+import { Link } from "react-router-dom";
+import tabela from "../../assets/imagem3.png";
 
-const slideConfig = [
+const STORAGE_KEY = "painel-licita-apresentacao";
+const slides = [
   {
-    index: 1,
-    title: "",
-    content: "LICITAÇÕES E CONTRATOS ATENDIMENTO AO CLIENTE",
+    id: 1,
+    title: "LICITAÇÕES E CONTRATOS \n ATENDIMENTO AO CLIENTE",
+    content: "",
+    type: "capa",
   },
+  { id: 2, title: "PREGÕES DA PRÓXIMA SEMANA", type: "imagem",content: tabela },
   {
-    index: 2,
-    title: "PREGÕES DA PRÓXIMA SEMANA",
-    content: tabela,
-  },
-  {
-    index: 3,
+    id: 3,
     title: "CHAMAMENTOS PÚBLICOS ABERTOS",
     content: [
       "Prefeitura de Coruripe/AL - Prazo: 18/09/2026",
-
       "Prefeitura de S. G. do Amarante/RN - Prazo: 31/12/2026",
-
       "Prefeitura de Vitória de S. Antão/PE - Prazo: 04/03/2027",
     ],
+    type: "lista",
   },
   {
-    index: 4,
+    id: 4,
     title: "CERTIDÕES PRÓXIMAS DO VENCIMENTO",
     content: [
       "Falência e Comarca - Vencimento: 30/09/2026",
-
       "Regularidade FGTS - Vencimento: 06/10/2026",
-
       "SICAF - Vencimento: 06/10/2026",
     ],
+    type: "aviso",
   },
   {
-    index: 5,
-    title: "CERTIDÕES PRÓXIMAS DAVISOS E LEMBRETES O VENCIMENTO",
+    id: 5,
+    title: "AVISOS E LEMBRETES O VENCIMENTO",
     content: [
-      "Envio de  Compliance Moderna - Prazo: 15/09/2026",
-
+      "Envio de Compliance Moderna - Prazo: 15/09/2026",
       "Férias - Marcelo Silveira - Volta: 21/09/2026",
     ],
+    type: "aviso",
   },
 ];
 
 const Home = () => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(slides));
+  
+  const [slideConfig, setSlideConfig] = useState([]);
   const [index, setIndex] = useState(0);
   const [apresentando, setApresentando] = useState(true);
+
   const { templateSelect } = useContext(UserContext);
+
   const qtdSlide = slideConfig.length;
 
+  // Carrega os slides salvos
   useEffect(() => {
-    if (!apresentando) return;
+    try {
+      const data = localStorage.getItem(STORAGE_KEY);
 
-    let intervalo;
+      if (!data) {
+        console.log("Nenhum slide salvo.");
+        setSlideConfig([]);
+        return;
+      }
 
-    intervalo = setInterval(() => {
+      const slides = JSON.parse(data);
+
+      if (!Array.isArray(slides)) {
+        console.error("Os dados salvos não são uma lista de slides.");
+        setSlideConfig([]);
+        return;
+      }
+
+      setSlideConfig(slides);
+    } catch (error) {
+      console.error("Erro ao carregar os slides:", error);
+      setSlideConfig([]);
+    }
+  }, []);
+
+  // Garante que o índice continue válido
+  useEffect(() => {
+    if (qtdSlide === 0) {
+      setIndex(0);
+      return;
+    }
+
+    if (index >= qtdSlide) {
+      setIndex(0);
+    }
+  }, [qtdSlide, index]);
+
+  // Reprodução automática
+  useEffect(() => {
+    if (!apresentando || qtdSlide <= 1) return;
+
+    const intervalo = setInterval(() => {
       setIndex((prev) => (prev + 1) % qtdSlide);
-    }, 6000);
+    }, 15000);
 
     return () => {
       clearInterval(intervalo);
@@ -77,27 +115,51 @@ const Home = () => {
 
   const slideAtual = slideConfig[index];
 
-  return (
-    <>
+  // Enquanto não houver slides
+  if (!slideAtual) {
+    return (
       <main className={style.slideContainer}>
-        <ApresentacaoCard
-          key={index}
-          index={slideAtual.index}
-          content={slideAtual.content}
-          title={slideAtual.title}
-          view={apresentando}
-          imgBack={templateSelect === 1 ? imgBack1 : imgBack2}
-          close={() => setApresentando((estadoAtual) => !estadoAtual)}
-        />
-        <section
-          className={`${style.container} ${apresentando ? style.containerHidden : ""}`}
-        >
-          <div className={style.playPanel}>
+        <section className={style.container}>
+          <div className={`${style.playPanel} ${style.emptyPanel}`}>
             <span className={style.eyebrow}>Painel Licita</span>
-            <h1>Apresentação de slide</h1>
-            {/* <p className={style.description}>
-                Uma visão rápida e organizada para acompanhar cada etapa.
-              </p> */}
+
+            <h1>Nenhum slide cadastrado</h1>
+            <div className={style.containerActions}>
+              <Link to={"/Editor"}>Abrir editor</Link>
+            </div>
+            <p className={style.emptyDescription}>
+              Crie uma apresentação no editor para começar a exibir os avisos.
+            </p>
+          </div>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className={style.slideContainer}>
+      <ApresentacaoCard
+        key={slideAtual.id ?? slideAtual.index}
+        index={slideAtual.id ?? slideAtual.index}
+        content={slideAtual.content}
+        title={slideAtual.title}
+        type={slideAtual.type}
+        view={apresentando}
+        imgBack={templateSelect === 1 ? imgBack1 : imgBack2}
+        close={() => setApresentando((estadoAtual) => !estadoAtual)}
+      />
+
+      <section
+        className={`${style.container} ${
+          apresentando ? style.containerHidden : ""
+        }`}
+      >
+        <div className={style.playPanel}>
+          <span className={style.eyebrow}>Painel Licita</span>
+
+          <h1>Apresentação de slide</h1>
+
+          <div className={style.containerActions}>
             <button
               className={style.playButton}
               onClick={() => setApresentando(true)}
@@ -106,22 +168,15 @@ const Home = () => {
               <FontAwesomeIcon icon={faPlay} />
               <span>Iniciar apresentação</span>
             </button>
-            <span className={style.slideCount}>
-              {qtdSlide} slides · reprodução automática
-            </span>
+            <Link to={"/Editor"}> Editor</Link>
           </div>
-        </section>
 
-        <section
-          className={`${style.container} ${apresentando ? style.containerHidden : ""}`}
-        >
-          <div className={style.templateContainer}>
-            <TemplateModel img={imgBack1} index={1} />
-            <TemplateModel img={imgBack2} index={2} />
-          </div>
-        </section>
-      </main>
-    </>
+          <span className={style.slideCount}>
+            {qtdSlide} slides · reprodução automática
+          </span>
+        </div>
+      </section>
+    </main>
   );
 };
 

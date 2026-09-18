@@ -39,7 +39,64 @@
   animation: panelEnter 0.8s ease both;
   font-family: sans-serif;
 }
+.emptyPanel {
+  width: min(100%, 560px);
+  padding: clamp(38px, 6vw, 68px) clamp(28px, 6vw, 64px);
+  border-color: rgba(40, 116, 93, 0.18);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 24px 60px rgba(35, 67, 61, 0.16);
+}
+.emptyPanel h1 {
+  max-width: 380px;
+  margin-top: 18px;
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+}
+.emptyDescription {
+  max-width: 380px;
+  margin: 22px auto 0;
+  color: #58706a;
+  font-size: clamp(0.95rem, 1.5vw, 1.05rem);
+  line-height: 1.6;
+}
+.containerActions{
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 1.5em;
+}
+.container a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 28px;
+  border: 1px solid #28745d;
+  border-radius: 999px;
+  color: #28745d;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(40, 116, 93, 0.12);
+  text-decoration: none;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
 
+.container a:hover {
+  color: #ffffff;
+  background: #28745d;
+  box-shadow: 0 10px 22px rgba(40, 116, 93, 0.2);
+  transform: translateY(-2px);
+}
+
+.container a:focus-visible {
+  outline: 3px solid rgba(40, 116, 93, 0.3);
+  outline-offset: 4px;
+}
 .eyebrow {
   color: #28745d;
   font-size: 0.7rem;

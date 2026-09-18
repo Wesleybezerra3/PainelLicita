@@ -39,9 +39,13 @@
 .imgBack {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: cover;
+  object-position: center;
   z-index: 1;
 }
 .slide.activeS {
@@ -50,6 +54,56 @@
   transform: scale(1);
 
 }
+
+.editorPreview {
+  container-type: size;
+}
+
+.editorPreview .slideContent {
+  padding: clamp(8px, 4cqh, 28px) clamp(10px, 4cqw, 38px);
+}
+
+.editorPreview .containerLogo img {
+  width: clamp(42px, 10cqw, 180px);
+}
+
+.editorPreview .coverContent .containerLogo img {
+  width: clamp(70px, 28cqw, 220px);
+}
+
+.editorPreview .slideHeader {
+  gap: clamp(6px, 2cqw, 22px);
+}
+
+.editorPreview .headerTitle,
+.editorPreview .slideTitle {
+  font-size: clamp(0.7rem, 3.2cqw, 1.5rem);
+}
+
+.editorPreview .contentText {
+  max-width: 90%;
+  margin-top: clamp(8px, 2cqh, 18px);
+  font-size: clamp(0.65rem, 2.8cqw, 1.25rem);
+}
+
+.editorPreview .contentList {
+  max-width: 90%;
+  gap: clamp(5px, 1.5cqh, 14px);
+  margin-top: clamp(8px, 2cqh, 18px);
+  padding-left: clamp(14px, 3cqw, 28px);
+  font-size: clamp(0.65rem, 2.5cqw, 1.15rem);
+}
+
+.editorPreview .pauseButton {
+  width: clamp(22px, 4cqw, 36px);
+  height: clamp(22px, 4cqw, 36px);
+  font-size: clamp(0.55rem, 1.5cqw, 0.85rem);
+}
+
+.editorPreview .contentImage {
+  max-height: 78cqh;
+  margin-top: clamp(5px, 1cqh, 12px);
+}
 .containerLogo{
   display: flex;
   align-items: center;
@@ -57,13 +111,31 @@
 
 .containerLogo img{
   display: block;
-  width: clamp(120px, 16vw, 190px);
+  width: clamp(120px, 10vw, 180px);
   height: auto;
 }
+.footerImg{
+  display: flex;
+  align-items: center;
+  justify-content: end;
+}
+.footerImg img{
+  display: block;
+  width: clamp(50px, 10vw, 90px);
+  height: auto;
+  
+}
 
+.coverContent .containerLogo img {
+  width: clamp(280px, 30vw, 1100px);
+}
+/* .coverContent .footerImg img {
+  width: clamp(280px, 30vw, 1100px);
+} */
 /* Conteúdo que ocupa o centro do slide sem deslocar os controles. */
 .slideContent {
   position: relative;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -72,7 +144,33 @@
   width: 100%;
   height: 100%;
   margin: 0 auto;
-  padding: clamp(28px, 5vw, 64px) clamp(28px, 6vw, 96px);
+  padding: clamp(24px, 4vh, 56px) clamp(32px, 5vw, 88px);
+}
+
+.coverContent {
+  justify-content: center;
+  gap: clamp(24px, 5vh, 56px);
+}
+
+.coverContent .slideHeader {
+  justify-content: center;
+}
+
+.coverContent .pauseButton {
+  position: absolute;
+  right: 0;
+}
+
+.coverContent .slideBody {
+  flex: 0 1 auto;
+  align-items: center;
+}
+
+.coverContent .slideTitle {
+  width: min(100%, 70vw, 1280px);
+  max-width: 1000px;
+  text-align: center;
+  color: #077407;
 }
 
 /* Classe que ativa o slide visível */
@@ -114,10 +212,28 @@
 }
 
 .slideHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   position: relative;
   z-index: 3;
   flex-shrink: 0;
   width: 100%;
+  gap: clamp(20px, 3vw, 56px);
+}
+
+.headerTitle {
+  flex: 1;
+  max-width: min(1100px, 70vw);
+  margin: 0;
+  color: #077407;
+  font-size: clamp(1.4rem, min(2.4vw, 4vh), 2.6rem);
+  font-weight: 700;
+  line-height: 1.08;
+  text-align: center;
+  white-space: pre-line;
+  font-family: sans-serif;
+  overflow-wrap: anywhere;
 }
 
 .brand,
@@ -170,7 +286,12 @@
 .imageBody {
   justify-content: flex-start;
   max-width: none;
-  padding-top: clamp(18px, 3vh, 36px);
+  padding-top: 0;
+}
+
+.imageBody .slideTitle {
+  max-width: 100%;
+  font-size: clamp(1.4rem, min(2.4vw, 4vh), 2.6rem);
 }
 
 .slideNumber {
@@ -181,38 +302,48 @@
 }
 
 .slideTitle {
-  max-width: 760px;
+  max-width: min(760px, 70vw);
   margin: 0;
-  color: #1f1f1f;
-  font-size: clamp(1.6rem, 3.2vw, 3.2rem);
+  color:#077407;
+  font-size: clamp(1.6rem, min(2.8vw, 5vh), 3rem);
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.08;
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
 .contentImage {
   display: block;
-  width: 100%;
-  max-width: 1400px;
+  flex: 0 1 auto;
+  width: min(100%, 100vw, 1800px);
+  max-width: 100%;
   height: auto;
-  max-height: min(68vh, 900px);
-  margin: clamp(18px, 3vh, 36px) auto 0;
+  max-height: min(84vh, 1600px);
+  min-height: 0;
+  margin: clamp(8px, 1vh, 16px) auto 0;
   border-radius: 12px;
-  object-fit: contain;
-  object-position: center;
+  object-fit: cover;
+  /* object-position: center; */
 }
 
 .contentList {
-  display: grid;
-  gap: 16px;
-  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  align-items: start;
+  /* outline: auto; */
+  height: 80%;
+  gap: 2em;
+  max-width: min(900px, 75vw);
   margin: 28px 0 0;
   padding-left: 28px;
-  color: #1f1f1f;
+  font-weight: 600;
+  color:#295a29;
   font-family: sans-serif;
-  font-size: clamp(1.1rem, 2.1vw, 1.7rem);
-  line-height: 1.35;
+  gap: 2em;
+  font-size: clamp(1.2rem, min(2vw, 3.5vh), 2rem);
+  line-height: 1.3;
 }
 
 .contentList li::marker {
@@ -221,11 +352,11 @@
 }
 
 .contentText{
-  max-width: 900px;
+  max-width: min(900px, 75vw);
   margin: 28px 0 0;
   color: #1f1f1f;
   font-family: sans-serif;
-  font-size: clamp(1.35rem, 3vw, 2.5rem);
+  font-size: clamp(1.2rem, min(2.5vw, 4.5vh), 2.3rem);
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
