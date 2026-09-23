@@ -30,7 +30,7 @@ const TemplateModel = ({ img,index = 1 }) => {
             </span>
             <p className={style.slideTitle}>Texto 1</p>
           </div>
-        </div>
+        </div> 
       </div>
     </>
   );

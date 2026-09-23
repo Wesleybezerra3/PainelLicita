@@ -1,4 +1,17 @@
-import { useEffect, useState } from "react";
+import { useContext, useEffect, useState } from "react";
+
+import { DndContext, closestCenter } from "@dnd-kit/core";
+
+import {
+  SortableContext,
+  useSortable,
+  verticalListSortingStrategy,
+  arrayMove,
+} from "@dnd-kit/sortable";
+import {
+  restrictToVerticalAxis,
+  restrictToParentElement,
+} from "@dnd-kit/modifiers";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -16,6 +29,8 @@ import { Link } from "react-router-dom";
 
 import style from "./style.module.css";
 import ApresentacaoCard from "../../templates/ApresentacaoCard";
+import SortableSlide from "../../components/Sortable/SortablesSlide";
+import { UserContext } from "../../context/Context";
 
 const STORAGE_KEY = "painel-licita-apresentacao";
 
@@ -35,25 +50,19 @@ const initialSlides = [
   {
     id: 3,
     title: "TITULO",
-    content: [
-   'Item 1',
-    ],
+    content: ["Item 1"],
     type: "lista",
   },
   {
     id: 4,
     title: "TITULO",
-    content: [
-     'Item 1',
-    ],
+    content: ["Item 1"],
     type: "lista",
   },
   {
     id: 5,
     title: "TITULO",
-    content: [
-     'Item 1',
-    ],
+    content: ["Item 1"],
     type: "lista",
   },
 ];
@@ -74,13 +83,12 @@ const getInitialSlides = () => {
 
     return parsedSlides;
   } catch (error) {
-    console.error("Erro ao carregar apresentação:", error);
+    console.error("Erro ao carregar informativo:", error);
     return initialSlides;
   }
 };
 
 const Editor = () => {
-
   const [slides, setSlides] = useState(getInitialSlides);
   const [selectedId, setSelectedId] = useState(() => {
     const savedSlides = getInitialSlides();
@@ -90,8 +98,10 @@ const Editor = () => {
 
   const selectedSlide = slides.find((slide) => slide.id === selectedId);
 
+  const [timeInfo, setTimeInfo] = useState(localStorage.getItem("time") || 15);
+
   useEffect(() => {
-    console.log(selectedSlide)
+    console.log(selectedSlide);
     if (!selectedSlide && slides.length > 0) {
       setSelectedId(slides[0].id);
     }
@@ -137,26 +147,26 @@ const Editor = () => {
     if (!selectedSlide) return;
 
     let content = selectedSlide.content;
+    content = undefined;
 
-    if (type === "lista" && !Array.isArray(content)) {
-      content = content ? [content] : [""];
+    if (type === "texto") {
+      content = content ? content : "Escreva o conteúdo deste slide.";
     }
 
-    if (type !== "lista" && Array.isArray(content)) {
-      content = content.join(", ");
+    if (type === "lista" && !Array.isArray(content)) {
+      content = content ? [content] : ["Adicione os itens da lista..."];
     }
 
     if (type === "capa") {
       content = "";
     }
 
-    if(type === 'imagem'){
-        content ='Adicione sua imagem aqui...'
+    if (type === "imagem") {
+      content = "Adicione sua imagem aqui...";
     }
-     if (type === "aviso" && !Array.isArray(content)) {
-      content = content ? [content] : [""];
+    if (type === "aviso" && !Array.isArray(content)) {
+      content = content ? [content] : ["Adicione os itens da lista..."];
     }
-
 
     setSlides((currentSlides) =>
       currentSlides.map((slide) =>
@@ -241,6 +251,7 @@ const Editor = () => {
   const handleSave = () => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(slides));
+      localStorage.setItem("time", timeInfo);
 
       setSavedMessage("Alterações salvas!");
 
@@ -257,6 +268,24 @@ const Editor = () => {
     return null;
   }
 
+  function handleDragEnd(event) {
+    const { active, over } = event;
+
+    if (!over || active.id === over.id) {
+      return;
+    }
+
+    setSlides((currentSlides) => {
+      const oldIndex = currentSlides.findIndex(
+        (slide) => slide.id === active.id,
+      );
+
+      const newIndex = currentSlides.findIndex((slide) => slide.id === over.id);
+
+      return arrayMove(currentSlides, oldIndex, newIndex);
+    });
+  }
+
   return (
     <main className={style.editor}>
       <header className={style.headerEditor}>
@@ -270,9 +299,9 @@ const Editor = () => {
           </Link>
 
           <div>
-            <span className={style.eyebrow}>Painel Licita</span>
+            <span className={style.eyebrow}>Painel Informativo</span>
 
-            <h1>Editor de apresentação</h1>
+            <h1>Editor de Informativo</h1>
 
             <p>Organize os conteúdos que serão exibidos na TV.</p>
           </div>
@@ -297,43 +326,28 @@ const Editor = () => {
             <span className={style.slideCounter}>{slides.length}</span>
           </div>
 
-          <div className={style.slideList}>
-            {slides.map((slide, slideIndex) => (
-              <button
-                type="button"
-                className={`${style.slideItem} ${
-                  slide.id === selectedId ? style.slideItemActive : ""
-                }`}
-                key={slide.id}
-                onClick={() => setSelectedId(slide.id)}
-              >
-                <span className={style.slideNumber}>
-                  {String(slideIndex + 1).padStart(2, "0")}
-                </span>
-
-                <span className={style.slideItemText}>
-                  <strong>{slide.title?.split("\n")[0] || "Sem título"}</strong>
-
-                  <small>
-                    {slide.type === "capa"
-                      ? "Capa"
-                      : slide.type === "imagem"
-                        ? "Imagem"
-                        : slide.type === "lista"
-                          ? "Lista"
-                          : "Texto"}
-                  </small>
-                </span>
-
-                {slide.id === selectedId && (
-                  <FontAwesomeIcon
-                    icon={faCheck}
-                    className={style.selectedIcon}
+          <DndContext
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+            modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+          >
+            <SortableContext
+              items={slides.map((slide) => slide.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className={style.slideList}>
+                {slides.map((slide, slideIndex) => (
+                  <SortableSlide
+                    key={slide.id}
+                    slide={slide}
+                    slideIndex={slideIndex}
+                    selectedId={selectedId}
+                    setSelectedId={setSelectedId}
                   />
-                )}
-              </button>
-            ))}
-          </div>
+                ))}
+              </div>
+            </SortableContext>
+          </DndContext>
 
           <button type="button" className={style.addButton} onClick={addSlide}>
             <FontAwesomeIcon icon={faPlus} />
@@ -354,6 +368,22 @@ const Editor = () => {
               <h2>Editar conteúdo</h2>
             </div>
 
+            <div className={style.fieldGroup}>
+              <label htmlFor="timeInfo">Tempo de exibição</label>
+
+              <select
+                name="timeInfo"
+                id="timeInfo"
+                value={timeInfo}
+                onChange={(e) => setTimeInfo(e.target.value)}
+              >
+                <option value="5">5 seg</option>
+                <option value="15">15 seg</option>
+                <option value="30">30 seg</option>
+                <option value="60">1 min</option>
+              </select>
+            </div>
+
             <button
               type="button"
               className={style.deleteButton}
@@ -372,7 +402,6 @@ const Editor = () => {
             >
               <label className={style.field}>
                 <span>Título do slide</span>
-
                 <input
                   type="text"
                   value={selectedSlide.title}
@@ -392,7 +421,7 @@ const Editor = () => {
                     ["imagem", "Imagem", faImage],
                     ["lista", "Lista", faList],
                     ["capa", "Capa", faCheck],
-                    ["aviso", "Aviso", faWarning]
+                    ["aviso", "Aviso", faWarning],
                   ].map(([type, label, icon]) => (
                     <label
                       className={`${style.typeOption} ${
@@ -420,14 +449,28 @@ const Editor = () => {
               </fieldset>
 
               {selectedSlide.type !== "capa" && (
-                <label className={style.field}>
-                  <span>
-                    {selectedSlide.type === "imagem"
-                      ? "Imagem"
-                      : selectedSlide.type === "lista"
-                        ? "Itens da lista"
-                        : "Conteúdo"}
-                  </span>
+                <div className={style.field}>
+                  <div className={style.containerBtnList}>
+                    <span>
+                      {selectedSlide.type === "imagem"
+                        ? "Imagem"
+                        : selectedSlide.type === "lista"
+                          ? "Itens da lista"
+                          : "Conteúdo"}
+                    </span>
+                    {(selectedSlide.type === "lista" ||
+                      selectedSlide.type === "aviso") && (
+                      <button
+                        type="button"
+                        disabled={selectedSlide.content.length >= 4}
+                        className={style.addListItem}
+                        onClick={addListItem}
+                      >
+                        <FontAwesomeIcon icon={faPlus} />
+                        Adicionar item
+                      </button>
+                    )}
+                  </div>
 
                   {selectedSlide.type === "imagem" ? (
                     <input
@@ -435,7 +478,8 @@ const Editor = () => {
                       accept="image/*"
                       onChange={handleImageChange}
                     />
-                  ) : selectedSlide.type === "lista" || selectedSlide.type === "aviso" ? (
+                  ) : selectedSlide.type === "lista" ||
+                    selectedSlide.type === "aviso" ? (
                     <div className={style.listEditor}>
                       {(Array.isArray(selectedSlide.content)
                         ? selectedSlide.content
@@ -469,16 +513,6 @@ const Editor = () => {
                           </button>
                         </div>
                       ))}
-
-                      <button
-                        type="button"
-                        disabled={selectedSlide.content.length >= 4}
-                        className={style.addListItem}
-                        onClick={addListItem}
-                      >
-                        <FontAwesomeIcon icon={faPlus} />
-                        Adicionar item
-                      </button>
                     </div>
                   ) : (
                     <input
@@ -493,7 +527,7 @@ const Editor = () => {
                       placeholder="Digite as informações que aparecerão no slide"
                     />
                   )}
-                </label>
+                </div>
               )}
             </form>
 

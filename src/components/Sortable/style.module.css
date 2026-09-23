@@ -1,0 +1,62 @@
+.slideItem {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: #416158;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.slideItem:hover,
+.slideItemActive {
+  border-color: #b9d9c9;
+  background: #edf7f1;
+}
+.dragHandle{
+    cursor:grab;
+    background-color: transparent;
+    border: none;
+    color: #24463b;
+    font-size: 0.8em;
+}
+.dragHandle:active{
+    cursor: grabbing;
+}
+
+.slideNumber {
+  flex-shrink: 0;
+  color: #86a397;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.slideItemText {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  flex: 1;
+}
+
+.slideItemText strong {
+  overflow: hidden;
+  color: #24463b;
+  font-size: 0.82rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slideItemText small {
+  color: #78918a;
+}
+
+.selectedIcon {
+  flex-shrink: 0;
+  color: #28745d;
+  font-size: 0.75rem;
+}

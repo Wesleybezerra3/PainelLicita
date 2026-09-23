@@ -1,12 +1,27 @@
-.slide-container {
+.slideContainer {
   position: relative;
-  width: 100%;
-  height: 100vh;
+  width: 100vw;
+  height: 100%;
   overflow: hidden;
   background: #eef3f1;
+  overflow: hidden;
+}
+.headerPainel img{
+width: 150px;
+margin-bottom: 10px;
+
+}
+.headerPainel{
+  display: flex;
+flex-direction: column;
+gap: 1em;
+justify-content: center;
+align-items: center;
+margin-bottom: 30px;
 }
 
 .container {
+  /* overflow: hidden; */
   position: relative;
   z-index: 2;
   width: 100%;
@@ -61,7 +76,9 @@
 .containerActions{
   display: flex;
   align-items: center;
-  flex-direction: column;
+  justify-content: center;
+  /* flex-direction: column; */
+  margin-top: 20px;
   gap: 1.5em;
 }
 .container a {
@@ -75,8 +92,9 @@
   color: #28745d;
   background: transparent;
   cursor: pointer;
-  font: inherit;
-  font-weight: 700;
+  font-family: sans-serif;
+  font-size: 1em;
+  font-weight: 600;
   box-shadow: 0 8px 18px rgba(40, 116, 93, 0.12);
   text-decoration: none;
   transition:
@@ -102,6 +120,7 @@
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.14em;
+  margin-bottom: -20px;
   text-transform: uppercase;
 }
 
@@ -126,7 +145,8 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 56px;
+  min-height: 46px;
+
   padding: 0 24px;
   border: 0;
   border-radius: 999px;
@@ -134,7 +154,8 @@
   background: #28745d;
   box-shadow: 0 12px 24px rgba(40, 116, 93, 0.24);
   cursor: pointer;
-  font: inherit;
+  font-family: sans-serif;
+  font-size: 1em;
   font-weight: 500;
   transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }

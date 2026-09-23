@@ -8,6 +8,7 @@ import {
   replace,
 } from "react-router-dom";
 import Editor from './pages/EditorApresetancao/Editor';
+import Apresentacao from './pages/Apresentacao';
 
 function App() {
 
@@ -17,6 +18,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home/>}/>
           <Route path="/Editor" element={<Editor/>}/>
+          <Route path="/informativo" element={<Apresentacao/>}/>
           {/* <Dashboard/> */}
         </Routes>
       </Router>

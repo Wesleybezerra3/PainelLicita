@@ -4,21 +4,27 @@ import style from "./style.module.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPlay } from "@fortawesome/free-solid-svg-icons";
 import { UserContext } from "../../context/Context";
+import logo from '../../assets/logo.png'
 
-import imgBack1 from "../../assets/background.png";
-import imgBack2 from "../../assets/background2.png";
-import { Link } from "react-router-dom";
 import tabela from "../../assets/imagem3.png";
+import { Link, useNavigate } from "react-router-dom";
+
 
 const STORAGE_KEY = "painel-licita-apresentacao";
-const slides = [
+
+const slidesInit = [
   {
     id: 1,
     title: "LICITAÇÕES E CONTRATOS \n ATENDIMENTO AO CLIENTE",
     content: "",
     type: "capa",
   },
-  { id: 2, title: "PREGÕES DA PRÓXIMA SEMANA", type: "imagem",content: tabela },
+  {
+    id: 2,
+    title: "PREGÕES DA PRÓXIMA SEMANA",
+    type: "imagem",
+    content: tabela,
+  },
   {
     id: 3,
     title: "CHAMAMENTOS PÚBLICOS ABERTOS",
@@ -51,131 +57,91 @@ const slides = [
 ];
 
 const Home = () => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(slides));
-  
-  const [slideConfig, setSlideConfig] = useState([]);
-  const [index, setIndex] = useState(0);
-  const [apresentando, setApresentando] = useState(true);
+  const { apresentando, setApresentando } = useContext(UserContext);
+  const navigate = useNavigate()
 
-  const { templateSelect } = useContext(UserContext);
+  // =========================
+  // INICIAR APRESENTAÇÃO
+  // =========================
 
-  const qtdSlide = slideConfig.length;
-
-  // Carrega os slides salvos
-  useEffect(() => {
+  const iniciarApresentacao = async () => {
     try {
-      const data = localStorage.getItem(STORAGE_KEY);
-
-      if (!data) {
-        console.log("Nenhum slide salvo.");
-        setSlideConfig([]);
-        return;
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        navigate('/informativo')
       }
-
-      const slides = JSON.parse(data);
-
-      if (!Array.isArray(slides)) {
-        console.error("Os dados salvos não são uma lista de slides.");
-        setSlideConfig([]);
-        return;
-      }
-
-      setSlideConfig(slides);
     } catch (error) {
-      console.error("Erro ao carregar os slides:", error);
-      setSlideConfig([]);
-    }
-  }, []);
-
-  // Garante que o índice continue válido
-  useEffect(() => {
-    if (qtdSlide === 0) {
-      setIndex(0);
-      return;
+      console.error(
+        "Não foi possível entrar em tela cheia:",
+        error
+      );
     }
 
-    if (index >= qtdSlide) {
-      setIndex(0);
-    }
-  }, [qtdSlide, index]);
+  
+    setApresentando(true);
+  };
 
-  // Reprodução automática
-  useEffect(() => {
-    if (!apresentando || qtdSlide <= 1) return;
 
-    const intervalo = setInterval(() => {
-      setIndex((prev) => (prev + 1) % qtdSlide);
-    }, 15000);
-
-    return () => {
-      clearInterval(intervalo);
-      setIndex(0);
-    };
-  }, [apresentando, qtdSlide]);
-
-  const slideAtual = slideConfig[index];
-
-  // Enquanto não houver slides
-  if (!slideAtual) {
-    return (
-      <main className={style.slideContainer}>
-        <section className={style.container}>
-          <div className={`${style.playPanel} ${style.emptyPanel}`}>
-            <span className={style.eyebrow}>Painel Licita</span>
-
-            <h1>Nenhum slide cadastrado</h1>
-            <div className={style.containerActions}>
-              <Link to={"/Editor"}>Abrir editor</Link>
-            </div>
-            <p className={style.emptyDescription}>
-              Crie uma apresentação no editor para começar a exibir os avisos.
-            </p>
-          </div>
-        </section>
-      </main>
-    );
-  }
+  // =========================
+  // APRESENTAÇÃO
+  // =========================
 
   return (
+
     <main className={style.slideContainer}>
-      <ApresentacaoCard
-        key={slideAtual.id ?? slideAtual.index}
-        index={slideAtual.id ?? slideAtual.index}
+  
+      {/* <ApresentacaoCard
+        index={slideAtual.id}
         content={slideAtual.content}
         title={slideAtual.title}
         type={slideAtual.type}
         view={apresentando}
-        imgBack={templateSelect === 1 ? imgBack1 : imgBack2}
-        close={() => setApresentando((estadoAtual) => !estadoAtual)}
-      />
+        imgBack={
+          templateSelect === 1
+            ? imgBack1
+            : imgBack2
+        }
+        close={sairDaApresentacao}
+      /> */}
 
       <section
-        className={`${style.container} ${
-          apresentando ? style.containerHidden : ""
-        }`}
+        className={style.container}
       >
         <div className={style.playPanel}>
-          <span className={style.eyebrow}>Painel Licita</span>
+          <div className={style.headerPainel}>
+            <img src={logo} alt="" />
+            <p className={style.eyebrow}>
+              Painel Informativo
+            </p>
+          </div>
 
-          <h1>Apresentação de slide</h1>
+          <h1>
+            Apresentação de Informativo
+          </h1>
 
           <div className={style.containerActions}>
             <button
               className={style.playButton}
-              onClick={() => setApresentando(true)}
-              aria-label="Iniciar apresentação"
+              onClick={iniciarApresentacao}
+              aria-label="Iniciar Informativo"
             >
               <FontAwesomeIcon icon={faPlay} />
-              <span>Iniciar apresentação</span>
+              <span>
+                Iniciar Informativo
+              </span>
             </button>
-            <Link to={"/Editor"}> Editor</Link>
+
+            <Link to="/Editor">
+              Editor
+            </Link>
           </div>
 
           <span className={style.slideCount}>
-            {qtdSlide} slides · reprodução automática
+            {/* {qtdSlide} slides · reprodução automática */}
           </span>
         </div>
       </section>
+
     </main>
   );
 };
