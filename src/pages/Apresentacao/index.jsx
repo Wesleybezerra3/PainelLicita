@@ -8,7 +8,7 @@ import { useNavigate } from "react-router-dom";
 const STORAGE_KEY = "painel-licita-apresentacao";
 
 const Apresentacao = () => {
-  const { apresentando, setApresentando, slidesInit, pause } =
+  const { apresentando, setApresentando, slidesInit, pause, setPause } =
     useContext(UserContext);
 
   const navigate = useNavigate();
@@ -22,31 +22,31 @@ const Apresentacao = () => {
   // CARREGAR SLIDES
   // =========================
 
-  useEffect(() => {
-    try {
-      const data = localStorage.getItem(STORAGE_KEY);
+  // useEffect(() => {
+  //   try {
+  //     const data = localStorage.getItem(STORAGE_KEY);
 
-      if (!data) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(slidesInit));
+  //     if (!data) {
+  //       localStorage.setItem(STORAGE_KEY, JSON.stringify(slidesInit));
 
-        setSlideConfig(slidesInit);
-        return;
-      }
+  //       setSlideConfig(slidesInit);
+  //       return;
+  //     }
 
-      const slides = JSON.parse(data);
+  //     const slides = JSON.parse(data);
 
-      if (!Array.isArray(slides)) {
-        console.error("Os dados salvos não são uma lista de slides.");
-        setSlideConfig([]);
-        return;
-      }
+  //     if (!Array.isArray(slides)) {
+  //       console.error("Os dados salvos não são uma lista de slides.");
+  //       setSlideConfig([]);
+  //       return;
+  //     }
 
-      setSlideConfig(slides);
-    } catch (error) {
-      console.error("Erro ao carregar os slides:", error);
-      setSlideConfig([]);
-    }
-  }, [slidesInit]);
+  //     setSlideConfig(slides);
+  //   } catch (error) {
+  //     console.error("Erro ao carregar os slides:", error);
+  //     setSlideConfig([]);
+  //   }
+  // }, [slidesInit]);
 
   // =========================
   // VALIDAR ÍNDICE
@@ -75,7 +75,8 @@ const Apresentacao = () => {
 
       setApresentando(false);
       setIndex(0);
-      navigate("/");
+      setPause(false);
+      navigate("/Editor");
     } catch (error) {
       console.error("Não foi possível sair da tela cheia:", error);
     }
@@ -118,20 +119,35 @@ const Apresentacao = () => {
   // =========================
 
   const slideAtual = slideConfig[index];
+  console.log(slideAtual);
+
+   useEffect(() => {
+    if (!apresentando) {
+      navigate("/");
+    }
+  }, [apresentando]);
 
   if (!slideAtual) {
+    navigate("/");
     return null;
   }
+ 
 
   return (
     <div className={style.slideContainer}>
       <ApresentacaoCard
-        index={slideAtual.id}
-        content={slideAtual.content}
-        title={slideAtual.title}
-        type={slideAtual.type}
-        view={apresentando}
-        imgBack={imgBack1}
+        index={slideAtual?.indice}
+        content={
+          slideAtual?.content ||
+          slideAtual?.lista ||
+          slideAtual?.imagem ||
+          slideAtual?.texto
+        }
+        imagem={slideAtual?.preview}
+        title={slideAtual?.titulo}
+        type={slideAtual?.tipo}
+        view={true}
+        editorArea={false}
         close={sairDaApresentacao}
         proximoSlide={proximoSlide}
         slideAnterior={slideAnterior}

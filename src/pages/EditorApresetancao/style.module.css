@@ -69,23 +69,68 @@
 
 .saveButton,
 .addButton {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 15px;
   border: 0;
   border-radius: 9px;
   color: #fff;
   background: #28745d;
   cursor: pointer;
-  font: inherit;
-  font-weight: 700;
+  font-family: sans-serif;
+  font-size: 1em;
+  font-weight: 500;
 }
 
 .saveButton {
   min-height: 46px;
   padding: 0 18px;
   flex-shrink: 0;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+
+}
+
+.containerBtnHeader{
+  display: flex;
+  align-items: center;
+  justify-self: center;
+  gap: 1em;
+}
+.playButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 46px;
+
+  padding: 0 24px;
+  border: 1px solid #28745d;
+  border-radius: 9px;
+  color: #28745d;
+  background:transparent;
+  /* box-shadow: 0 12px 24px rgba(40, 116, 93, 0.24); */
+  cursor: pointer;
+  font-family: sans-serif;
+  font-size: 1em;
+  font-weight: 500;
+  transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.saveButton:hover{
+   box-shadow: 0 16px 30px rgba(40, 116, 93, 0.3);
+  transform: translateY(-2px);
+}
+
+.playButton:hover {
+  background: #1f604d;
+  color: #fff;
+  box-shadow: 0 16px 30px rgba(40, 116, 93, 0.3);
+  transform: translateY(-2px);
+}
+
+.playButton:focus-visible {
+  outline: 3px solid rgba(40, 116, 93, 0.35);
+  outline-offset: 4px;
 }
 
 .editorLayout {

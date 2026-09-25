@@ -1,83 +1,159 @@
-import { createContext, useState, useEffect, useRef } from "react";
-import tabela from "../../src/assets/imagem3.png";
+import { createContext, useState, useEffect } from "react";
+
+import { buscarInformativos } from "../services/getInformativos";
+
+import { useQuery } from "@tanstack/react-query";
 
 export const UserContext = createContext();
 
 export const AppProvider = ({ children }) => {
   const [templateSelect, setTemplateSelect] = useState(1);
+
   const [timeInfo, setTimeInfo] = useState(15);
-  const [apresentando, setApresentando] = useState(true);
+
+  const [apresentando, setApresentando] = useState(false);
+
   const [pause, setPause] = useState(false);
+
   const [next, setNext] = useState(0);
+
   const [prev, setPrev] = useState(0);
-  useEffect(() => {
-    console.log("next:", next, "prev:", prev);
-  }, [next, prev]);
-  const slidesInit = [
-    {
-      id: 1,
-      title: "LICITAÇÕES E CONTRATOS \n ATENDIMENTO AO CLIENTE",
-      content: "",
-      type: "capa",
-    },
-    {
-      id: 2,
-      title: "PREGÕES DA PRÓXIMA SEMANA",
-      type: "imagem",
-      content: tabela,
-    },
-    {
-      id: 3,
-      title: "CHAMAMENTOS PÚBLICOS ABERTOS",
-      content: [
-        "Prefeitura de Coruripe/AL - Prazo: 18/09/2026",
-        "Prefeitura de S. G. do Amarante/RN - Prazo: 31/12/2026",
-        "Prefeitura de Vitória de S. Antão/PE - Prazo: 04/03/2027",
-      ],
-      type: "lista",
-    },
-    {
-      id: 4,
-      title: "CERTIDÕES PRÓXIMAS DO VENCIMENTO",
-      content: [
-        "Falência e Comarca - Vencimento: 30/09/2026",
-        "Regularidade FGTS - Vencimento: 06/10/2026",
-        "SICAF - Vencimento: 06/10/2026",
-      ],
-      type: "aviso",
-    },
-    {
-      id: 5,
-      title: "AVISOS E LEMBRETES O VENCIMENTO",
-      content: [
-        "Envio de Compliance Moderna - Prazo: 15/09/2026",
-        "Férias - Marcelo Silveira - Volta: 21/09/2026",
-      ],
-      type: "aviso",
-    },
-  ];
+
+  /*
+  |--------------------------------------------------------------------------
+  | SLIDES
+  |--------------------------------------------------------------------------
+  */
+
+  const [slidesInit, setSlidesInit] = useState([]);
+
+  /*
+  |--------------------------------------------------------------------------
+  | BUSCAR INFORMATIVOS
+  |--------------------------------------------------------------------------
+  */
+
+  const {
+    data: informativos = [],
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["informativos"],
+    queryFn: buscarInformativos,
+  });
+
+  /*
+  |--------------------------------------------------------------------------
+  | CARREGAR PRIMEIRO INFORMATIVO
+  |--------------------------------------------------------------------------
+  */
 
   useEffect(() => {
-    console.log(templateSelect);
+    if (isLoading) {
+      return;
+    }
+
+    if (isError) {
+      console.error(
+        "Erro ao carregar informativos:",
+        error
+      );
+
+      setSlidesInit([]);
+
+      return;
+    }
+
+    if (!informativos.length) {
+      console.log(
+        "Nenhum informativo encontrado."
+      );
+
+      setSlidesInit([]);
+
+      return;
+    }
+
+    const informativo = informativos[0];
+
+    console.log(
+      "Informativo carregado:",
+      informativo
+    );
+
+    console.log(
+      "Slides carregados:",
+      informativo.slides
+    );
+
+    setSlidesInit(
+      informativo.slides || []
+    );
+  }, [
+    informativos,
+    isLoading,
+    isError,
+    error,
+  ]);
+
+  /*
+  |--------------------------------------------------------------------------
+  | DEBUG
+  |--------------------------------------------------------------------------
+  */
+
+  useEffect(() => {
+    console.log(
+      "Template selecionado:",
+      templateSelect
+    );
   }, [templateSelect]);
 
   useEffect(() => {
-    console.log(timeInfo);
+    console.log(
+      "Tempo:",
+      timeInfo
+    );
   }, [timeInfo]);
+
+  useEffect(() => {
+    console.log(
+      "Navegação:",
+      {
+        next,
+        prev,
+      }
+    );
+  }, [next, prev]);
+
+  /*
+  |--------------------------------------------------------------------------
+  | PROVIDER
+  |--------------------------------------------------------------------------
+  */
+
   return (
     <UserContext.Provider
       value={{
         templateSelect,
         setTemplateSelect,
+
         timeInfo,
         setTimeInfo,
+
         apresentando,
         setApresentando,
+
         slidesInit,
+        setSlidesInit,
+
         pause,
         setPause,
+
         next,
         setNext,
+
         prev,
         setPrev,
       }}

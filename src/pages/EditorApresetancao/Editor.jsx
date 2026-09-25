@@ -4,116 +4,198 @@ import { DndContext, closestCenter } from "@dnd-kit/core";
 
 import {
   SortableContext,
-  useSortable,
   verticalListSortingStrategy,
   arrayMove,
 } from "@dnd-kit/sortable";
+
 import {
   restrictToVerticalAxis,
   restrictToParentElement,
 } from "@dnd-kit/modifiers";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import {
   faArrowLeft,
   faCheck,
   faFloppyDisk,
   faImage,
   faList,
+  faPlay,
   faPlus,
   faTrash,
   faWarning,
 } from "@fortawesome/free-solid-svg-icons";
 
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import style from "./style.module.css";
+
 import ApresentacaoCard from "../../templates/ApresentacaoCard";
 import SortableSlide from "../../components/Sortable/SortablesSlide";
+
 import { UserContext } from "../../context/Context";
-
-const STORAGE_KEY = "painel-licita-apresentacao";
-
-const initialSlides = [
-  {
-    id: 1,
-    title: "TITULO",
-    content: "",
-    type: "capa",
-  },
-  {
-    id: 2,
-    title: "TITULO",
-    content: "Adicione sua imagem aqui...",
-    type: "imagem",
-  },
-  {
-    id: 3,
-    title: "TITULO",
-    content: ["Item 1"],
-    type: "lista",
-  },
-  {
-    id: 4,
-    title: "TITULO",
-    content: ["Item 1"],
-    type: "lista",
-  },
-  {
-    id: 5,
-    title: "TITULO",
-    content: ["Item 1"],
-    type: "lista",
-  },
-];
-
-const getInitialSlides = () => {
-  try {
-    const savedSlides = localStorage.getItem(STORAGE_KEY);
-
-    if (!savedSlides) {
-      return initialSlides;
-    }
-
-    const parsedSlides = JSON.parse(savedSlides);
-
-    if (!Array.isArray(parsedSlides) || parsedSlides.length === 0) {
-      return initialSlides;
-    }
-
-    return parsedSlides;
-  } catch (error) {
-    console.error("Erro ao carregar informativo:", error);
-    return initialSlides;
-  }
-};
+import api from "../../services/api";
 
 const Editor = () => {
-  const [slides, setSlides] = useState(getInitialSlides);
-  const [selectedId, setSelectedId] = useState(() => {
-    const savedSlides = getInitialSlides();
-    return savedSlides[0]?.id;
-  });
+  const { slidesInit, setApresentando } = useContext(UserContext);
+
+  const navigate = useNavigate();
+
+
+  /*
+  |--------------------------------------------------------------------------
+  | NORMALIZAÇÃO
+  |--------------------------------------------------------------------------
+  |
+  | API:
+  |
+  | {
+  |   id,
+  |   indice,
+  |   titulo,
+  |   tipo,
+  |   texto,
+  |   lista,
+  |   imagem
+  | }
+  |
+  | Editor:
+  |
+  | {
+  |   id,
+  |   indice,
+  |   title,
+  |   type,
+  |   content,
+  |   imagem,
+  |   file
+  | }
+  |
+  */
+
+  const normalizarSlides = (slides) => {
+    return (slides || []).map((slide) => ({
+      id: slide.id,
+      indice: slide.indice,
+
+      title: slide.titulo || "",
+
+      type: slide.tipo || "texto",
+
+      content:
+        slide.tipo === "lista" || slide.tipo === "aviso"
+          ? slide.lista || []
+          : slide.texto || "",
+
+      imagem: slide.imagem || null,
+
+      file: null,
+    }));
+  };
+
+  /*
+  |--------------------------------------------------------------------------
+  | ESTADO
+  |--------------------------------------------------------------------------
+  */
+
+  const [slides, setSlides] = useState(normalizarSlides(slidesInit));
+
+  const [selectedId, setSelectedId] = useState(slidesInit?.[0]?.id);
+
   const [savedMessage, setSavedMessage] = useState("");
+
+  const [timeInfo, setTimeInfo] = useState(
+    localStorage.getItem("time") || "15",
+  );
+
+  /*
+  |--------------------------------------------------------------------------
+  | SINCRONIZA SLIDES VINDOS DA API
+  |--------------------------------------------------------------------------
+  */
+
+  useEffect(() => {
+    const novosSlides = normalizarSlides(slidesInit);
+
+    setSlides(novosSlides);
+
+    if (novosSlides.length > 0) {
+      setSelectedId((currentSelectedId) => {
+        const existe = novosSlides.some(
+          (slide) => slide.id === currentSelectedId,
+        );
+
+        return existe ? currentSelectedId : novosSlides[0].id;
+      });
+    }
+  }, [slidesInit]);
+
+  /*
+  |--------------------------------------------------------------------------
+  | SLIDE SELECIONADO
+  |--------------------------------------------------------------------------
+  */
 
   const selectedSlide = slides.find((slide) => slide.id === selectedId);
 
-  const [timeInfo, setTimeInfo] = useState(localStorage.getItem("time") || 15);
+  /*
+  |--------------------------------------------------------------------------
+  | GARANTE QUE SEMPRE EXISTE UM SLIDE SELECIONADO
+  |--------------------------------------------------------------------------
+  */
 
   useEffect(() => {
-    console.log(selectedSlide);
     if (!selectedSlide && slides.length > 0) {
       setSelectedId(slides[0].id);
     }
   }, [selectedSlide, slides]);
 
+  /*
+  |--------------------------------------------------------------------------
+  | INICIAR APRESENTAÇÃO
+  |--------------------------------------------------------------------------
+  */
+
+  const iniciarApresentacao = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+      }
+
+      setApresentando(true);
+
+      navigate("/informativo");
+    } catch (error) {
+      console.error("Não foi possível entrar em tela cheia:", error);
+    }
+  };
+
+  /*
+  |--------------------------------------------------------------------------
+  | ATUALIZAR SLIDE
+  |--------------------------------------------------------------------------
+  */
+
   const updateSelectedSlide = (field, value) => {
     setSlides((currentSlides) =>
       currentSlides.map((slide) =>
-        slide.id === selectedId ? { ...slide, [field]: value } : slide,
+        slide.id === selectedId
+          ? {
+              ...slide,
+              [field]: value,
+            }
+          : slide,
       ),
     );
   };
+
+  /*
+  |--------------------------------------------------------------------------
+  | ATUALIZAR CONTEÚDO
+  |--------------------------------------------------------------------------
+  */
 
   const updateContent = (value) => {
     if (!selectedSlide) return;
@@ -129,32 +211,41 @@ const Editor = () => {
     );
   };
 
+  /*
+  |--------------------------------------------------------------------------
+  | IMAGEM
+  |--------------------------------------------------------------------------
+  */
+
   const handleImageChange = (event) => {
     const [file] = event.target.files;
 
     if (!file) return;
 
-    const reader = new FileReader();
+    const previewUrl = URL.createObjectURL(file);
 
-    reader.onload = () => {
-      updateSelectedSlide("content", reader.result);
-    };
+    updateSelectedSlide("file", file);
 
-    reader.readAsDataURL(file);
+    updateSelectedSlide("imagem", previewUrl);
   };
+
+  /*
+  |--------------------------------------------------------------------------
+  | ALTERAR TIPO DO SLIDE
+  |--------------------------------------------------------------------------
+  */
 
   const handleTypeChange = (type) => {
     if (!selectedSlide) return;
 
-    let content = selectedSlide.content;
-    content = undefined;
+    let content = "";
 
     if (type === "texto") {
-      content = content ? content : "Escreva o conteúdo deste slide.";
+      content = "Escreva o conteúdo deste slide.";
     }
 
-    if (type === "lista" && !Array.isArray(content)) {
-      content = content ? [content] : ["Adicione os itens da lista..."];
+    if (type === "lista") {
+      content = ["Adicione os itens da lista..."];
     }
 
     if (type === "capa") {
@@ -162,10 +253,11 @@ const Editor = () => {
     }
 
     if (type === "imagem") {
-      content = "Adicione sua imagem aqui...";
+      content = "";
     }
-    if (type === "aviso" && !Array.isArray(content)) {
-      content = content ? [content] : ["Adicione os itens da lista..."];
+
+    if (type === "aviso") {
+      content = ["Adicione os itens do aviso..."];
     }
 
     setSlides((currentSlides) =>
@@ -175,11 +267,19 @@ const Editor = () => {
               ...slide,
               type,
               content,
+              file: null,
+              imagem: null,
             }
           : slide,
       ),
     );
   };
+
+  /*
+  |--------------------------------------------------------------------------
+  | LISTA
+  |--------------------------------------------------------------------------
+  */
 
   const updateListItem = (itemIndex, value) => {
     if (!selectedSlide) return;
@@ -200,6 +300,8 @@ const Editor = () => {
       ? selectedSlide.content
       : [];
 
+    if (content.length >= 4) return;
+
     updateSelectedSlide("content", [...content, ""]);
   };
 
@@ -212,6 +314,7 @@ const Editor = () => {
 
     if (content.length <= 1) {
       updateSelectedSlide("content", [""]);
+
       return;
     }
 
@@ -221,12 +324,27 @@ const Editor = () => {
     );
   };
 
+  /*
+  |--------------------------------------------------------------------------
+  | ADICIONAR SLIDE
+  |--------------------------------------------------------------------------
+  */
+
   const addSlide = () => {
     const newSlide = {
       id: Date.now(),
+
+      indice: slides.length + 1,
+
       title: "NOVO SLIDE",
+
       content: "Escreva o conteúdo deste slide.",
+
       type: "texto",
+
+      imagem: null,
+
+      file: null,
     };
 
     setSlides((currentSlides) => [...currentSlides, newSlide]);
@@ -234,8 +352,16 @@ const Editor = () => {
     setSelectedId(newSlide.id);
   };
 
+  /*
+  |--------------------------------------------------------------------------
+  | EXCLUIR SLIDE
+  |--------------------------------------------------------------------------
+  */
+
   const removeSelectedSlide = () => {
-    if (!selectedSlide || slides.length === 1) return;
+    if (!selectedSlide || slides.length === 1) {
+      return;
+    }
 
     const selectedIndex = slides.findIndex((slide) => slide.id === selectedId);
 
@@ -248,27 +374,13 @@ const Editor = () => {
     setSelectedId(nextSlides[nextSelectedIndex].id);
   };
 
-  const handleSave = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(slides));
-      localStorage.setItem("time", timeInfo);
+  /*
+  |--------------------------------------------------------------------------
+  | DRAG AND DROP
+  |--------------------------------------------------------------------------
+  */
 
-      setSavedMessage("Alterações salvas!");
-
-      setTimeout(() => {
-        setSavedMessage("");
-      }, 2500);
-    } catch (error) {
-      console.error("Erro ao salvar apresentação:", error);
-      setSavedMessage("Erro ao salvar.");
-    }
-  };
-
-  if (!selectedSlide) {
-    return null;
-  }
-
-  function handleDragEnd(event) {
+  const handleDragEnd = (event) => {
     const { active, over } = event;
 
     if (!over || active.id === over.id) {
@@ -284,17 +396,101 @@ const Editor = () => {
 
       return arrayMove(currentSlides, oldIndex, newIndex);
     });
+  };
+
+  /*
+  |--------------------------------------------------------------------------
+  | SALVAR
+  |--------------------------------------------------------------------------
+  */
+
+  const handleSave = async () => {
+    try {
+      const formData = new FormData();
+
+      formData.append("nome", "Meu informativo");
+
+      const slidesData = slides.map((slide, index) => ({
+        indice: index + 1,
+
+        titulo: slide.title,
+
+        tipo: slide.type,
+
+        texto: slide.type === "texto" ? slide.content : null,
+
+        lista:
+          slide.type === "lista" || slide.type === "aviso"
+            ? slide.content
+            : null,
+      }));
+
+      formData.append("slides", JSON.stringify(slidesData));
+
+      slides.forEach((slide, index) => {
+        if (slide.type === "imagem" && slide.file) {
+          formData.append(`imagem_${index + 1}`, slide.file);
+        }
+      });
+
+      const response = await api.post("/informativos", formData);
+
+      console.log("Informativo salvo:", response.data);
+
+      setSavedMessage("Alterações salvas!");
+
+      setTimeout(() => {
+        setSavedMessage("");
+      }, 2500);
+    } catch (error) {
+      console.error(
+        "Erro ao salvar apresentação:",
+        error.response?.data || error,
+      );
+
+      setSavedMessage("Erro ao salvar.");
+    }
+  };
+
+  /*
+  |--------------------------------------------------------------------------
+  | TEMPO DE EXIBIÇÃO
+  |--------------------------------------------------------------------------
+  */
+
+  const handleTimeChange = (event) => {
+    const value = event.target.value;
+
+    setTimeInfo(value);
+
+    localStorage.setItem("time", value);
+  };
+
+  /*
+  |--------------------------------------------------------------------------
+  | AGUARDA OS SLIDES
+  |--------------------------------------------------------------------------
+  */
+
+  if (!selectedSlide) {
+    return (
+      <main className={style.editor}>
+        <p>Nenhum slide disponível.</p>
+      </main>
+    );
   }
 
+  /*
+  |--------------------------------------------------------------------------
+  | RENDER
+  |--------------------------------------------------------------------------
+  */
+  console.log(selectedSlide)
   return (
     <main className={style.editor}>
       <header className={style.headerEditor}>
         <div className={style.headerIdentity}>
-          <Link
-            to="/"
-            className={style.backButton}
-            aria-label="Voltar para a apresentação"
-          >
+          <Link to="/" className={style.backButton} aria-label="Voltar">
             <FontAwesomeIcon icon={faArrowLeft} />
           </Link>
 
@@ -306,15 +502,40 @@ const Editor = () => {
             <p>Organize os conteúdos que serão exibidos na TV.</p>
           </div>
         </div>
+        <div>
+          <p>
+            
+          </p>
+        </div>
 
-        <button type="button" className={style.saveButton} onClick={handleSave}>
-          <FontAwesomeIcon icon={faFloppyDisk} />
+        <div className={style.containerBtnHeader}>
+          <button
+            type="button"
+            className={style.saveButton}
+            onClick={handleSave}
+          >
+            <FontAwesomeIcon icon={faFloppyDisk} />
 
-          {savedMessage || "Salvar alterações"}
-        </button>
+            {savedMessage || "Salvar alterações"}
+          </button>
+
+          <button
+            type="button"
+            className={style.playButton}
+            onClick={iniciarApresentacao}
+          >
+            <FontAwesomeIcon icon={faPlay} />
+
+            <span>Iniciar Informativo</span>
+          </button>
+        </div>
       </header>
 
       <section className={style.editorLayout}>
+        {/* =====================================================
+            SIDEBAR
+        ===================================================== */}
+
         <aside className={style.slidePanel} aria-label="Lista de slides">
           <div className={style.panelHeading}>
             <div>
@@ -355,6 +576,10 @@ const Editor = () => {
           </button>
         </aside>
 
+        {/* =====================================================
+            WORKSPACE
+        ===================================================== */}
+
         <section className={style.workspace}>
           <div className={style.workspaceHeading}>
             <div>
@@ -375,11 +600,14 @@ const Editor = () => {
                 name="timeInfo"
                 id="timeInfo"
                 value={timeInfo}
-                onChange={(e) => setTimeInfo(e.target.value)}
+                onChange={handleTimeChange}
               >
                 <option value="5">5 seg</option>
+
                 <option value="15">15 seg</option>
+
                 <option value="30">30 seg</option>
+
                 <option value="60">1 min</option>
               </select>
             </div>
@@ -396,12 +624,17 @@ const Editor = () => {
           </div>
 
           <div className={style.editorGrid}>
+            {/* =================================================
+                FORMULÁRIO
+            ================================================= */}
+
             <form
               className={style.formCard}
               onSubmit={(event) => event.preventDefault()}
             >
               <label className={style.field}>
                 <span>Título do slide</span>
+
                 <input
                   type="text"
                   value={selectedSlide.title}
@@ -424,11 +657,14 @@ const Editor = () => {
                     ["aviso", "Aviso", faWarning],
                   ].map(([type, label, icon]) => (
                     <label
-                      className={`${style.typeOption} ${
-                        selectedSlide.type === type
-                          ? style.typeOptionActive
-                          : ""
-                      }`}
+                      className={`
+                          ${style.typeOption}
+                          ${
+                            selectedSlide.type === type
+                              ? style.typeOptionActive
+                              : ""
+                          }
+                        `}
                       key={type}
                     >
                       <input
@@ -442,6 +678,7 @@ const Editor = () => {
                       />
 
                       <FontAwesomeIcon icon={icon} />
+
                       {label}
                     </label>
                   ))}
@@ -458,6 +695,7 @@ const Editor = () => {
                           ? "Itens da lista"
                           : "Conteúdo"}
                     </span>
+
                     {(selectedSlide.type === "lista" ||
                       selectedSlide.type === "aviso") && (
                       <button
@@ -472,6 +710,8 @@ const Editor = () => {
                     )}
                   </div>
 
+                  {/* IMAGEM */}
+
                   {selectedSlide.type === "imagem" ? (
                     <input
                       type="file"
@@ -480,6 +720,8 @@ const Editor = () => {
                     />
                   ) : selectedSlide.type === "lista" ||
                     selectedSlide.type === "aviso" ? (
+                    /* LISTA */
+
                     <div className={style.listEditor}>
                       {(Array.isArray(selectedSlide.content)
                         ? selectedSlide.content
@@ -515,6 +757,8 @@ const Editor = () => {
                       ))}
                     </div>
                   ) : (
+                    /* TEXTO */
+
                     <input
                       type="text"
                       className={style.contentInput}
@@ -531,18 +775,29 @@ const Editor = () => {
               )}
             </form>
 
+            {/* =================================================
+                PREVIEW
+            ================================================= */}
+
             <div className={style.previewCard}>
               <div className={style.previewTopbar}>
                 <span>Prévia na tela</span>
+
                 <span className={style.liveBadge}>Ao vivo</span>
               </div>
 
               <div className={style.templatePreview}>
                 <ApresentacaoCard
-                  index={selectedId}
-                  content={selectedSlide.content}
-                  title={selectedSlide.title}
-                  type={selectedSlide.type}
+                  index={selectedSlide?.indice}
+                  content={
+                    selectedSlide?.content ||
+                    selectedSlide?.lista ||
+                    selectedSlide?.imagem ||
+                    selectedSlide?.texto
+                  }
+                  imagem={selectedSlide?.preview}
+                  title={selectedSlide?.title}
+                  type={selectedSlide?.type}
                   view={true}
                   editorArea={true}
                   close={() => {}}
