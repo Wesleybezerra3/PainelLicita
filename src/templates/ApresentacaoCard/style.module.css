@@ -402,7 +402,8 @@ padding: 50px;
 .coverContent {
   justify-content: center;
 
-  gap: 54px;
+  /* gap: 54px; */
+  /* margin-bottom:00px; */
   margin: 0 auto;
 }
 
@@ -413,7 +414,7 @@ padding: 50px;
 
 .coverContent .containerLogo img {
   width: 538px;
-  margin-bottom: -100px;
+  margin-bottom: -50px;
 }
 
 .coverContent .slideBody {
@@ -431,6 +432,7 @@ padding: 50px;
   text-align: center;
 
   color: #304131;
+  /* margin-bottom: -200px; */
 }
 
 /* =========================================================

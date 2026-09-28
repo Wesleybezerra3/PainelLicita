@@ -9,7 +9,7 @@ export const UserContext = createContext();
 export const AppProvider = ({ children }) => {
   const [templateSelect, setTemplateSelect] = useState(1);
 
-  const [timeInfo, setTimeInfo] = useState(15);
+  const [timeInfo, setTimeInfo] = useState();
 
   const [apresentando, setApresentando] = useState(false);
 
@@ -41,6 +41,7 @@ export const AppProvider = ({ children }) => {
   } = useQuery({
     queryKey: ["informativos"],
     queryFn: buscarInformativos,
+    
   });
 
   /*
@@ -55,10 +56,7 @@ export const AppProvider = ({ children }) => {
     }
 
     if (isError) {
-      console.error(
-        "Erro ao carregar informativos:",
-        error
-      );
+      console.error("Erro ao carregar informativos:", error);
 
       setSlidesInit([]);
 
@@ -66,9 +64,7 @@ export const AppProvider = ({ children }) => {
     }
 
     if (!informativos.length) {
-      console.log(
-        "Nenhum informativo encontrado."
-      );
+      console.log("Nenhum informativo encontrado.");
 
       setSlidesInit([]);
 
@@ -77,25 +73,12 @@ export const AppProvider = ({ children }) => {
 
     const informativo = informativos[0];
 
-    console.log(
-      "Informativo carregado:",
-      informativo
-    );
+    console.log("Informativo carregado:", informativo);
 
-    console.log(
-      "Slides carregados:",
-      informativo.slides
-    );
+    console.log("Slides carregados:", informativo.slides);
 
-    setSlidesInit(
-      informativo.slides || []
-    );
-  }, [
-    informativos,
-    isLoading,
-    isError,
-    error,
-  ]);
+    setSlidesInit(informativo.slides || []);
+  }, [informativos, isLoading, isError, error]);
 
   /*
   |--------------------------------------------------------------------------
@@ -104,27 +87,18 @@ export const AppProvider = ({ children }) => {
   */
 
   useEffect(() => {
-    console.log(
-      "Template selecionado:",
-      templateSelect
-    );
+    console.log("Template selecionado:", templateSelect);
   }, [templateSelect]);
 
   useEffect(() => {
-    console.log(
-      "Tempo:",
-      timeInfo
-    );
+    console.log("Tempo:", timeInfo);
   }, [timeInfo]);
 
   useEffect(() => {
-    console.log(
-      "Navegação:",
-      {
-        next,
-        prev,
-      }
-    );
+    console.log("Navegação:", {
+      next,
+      prev,
+    });
   }, [next, prev]);
 
   /*
@@ -156,6 +130,7 @@ export const AppProvider = ({ children }) => {
 
         prev,
         setPrev,
+        informativos
       }}
     >
       {children}

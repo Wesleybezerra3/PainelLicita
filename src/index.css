@@ -10,3 +10,22 @@ body,
   height: 100%;
   margin: 0;
 }
+
+:root{
+   --bg: #071816;
+  --surface: #0d211f;
+  --surface-light: #122925;
+  --surface-hover: #15362e;
+  --border: rgba(151, 191, 177, 0.12);
+  --border-light: rgba(80, 212, 164, 0.25);
+
+  --text: #f0f5f2;
+  --text-secondary: #c3d2cc;
+  --muted: #a0b5ae;
+  --muted-dark: #718b82;
+
+  --green: #19a879;
+  --green-light: #50d4a4;
+  --green-dark: #116e55;
+
+}

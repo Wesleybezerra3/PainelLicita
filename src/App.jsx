@@ -17,8 +17,8 @@ function App() {
      <Router>
         <Routes>
           <Route path="/" element={<Home/>}/>
-          <Route path="/Editor" element={<Editor/>}/>
-          <Route path="/informativo" element={<Apresentacao/>}/>
+          <Route path="/editor/:id" element={<Editor/>}/>
+          <Route path="/informativo/:id" element={<Apresentacao/>}/>
           {/* <Dashboard/> */}
         </Routes>
       </Router>

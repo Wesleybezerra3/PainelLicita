@@ -1,56 +1,109 @@
 import { useContext, useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+
 import { UserContext } from "../../context/Context";
 import ApresentacaoCard from "../../templates/ApresentacaoCard";
-import imgBack1 from "../../assets/background.png";
-import style from "./style.module.css";
-import { useNavigate } from "react-router-dom";
+import { buscarInformativosById } from "../../services/getInformativoById";
 
-const STORAGE_KEY = "painel-licita-apresentacao";
+import style from "./style.module.css";
 
 const Apresentacao = () => {
-  const { apresentando, setApresentando, slidesInit, pause, setPause } =
+  const { apresentando, setApresentando, pause, setPause } =
     useContext(UserContext);
 
   const navigate = useNavigate();
 
-  const [slideConfig, setSlideConfig] = useState(slidesInit);
+  /*
+  |--------------------------------------------------------------------------
+  | ID DA ROTA
+  |--------------------------------------------------------------------------
+  */
+
+  const { id } = useParams();
+  console.log(id);
+
+  /*
+  |--------------------------------------------------------------------------
+  | BUSCAR INFORMATIVO
+  |--------------------------------------------------------------------------
+  */
+
+  const {
+    data: informativo,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["informativo", id],
+    queryFn: () => buscarInformativosById(id),
+    enabled: !!id,
+  });
+
+  /*
+  |--------------------------------------------------------------------------
+  | ESTADO
+  |--------------------------------------------------------------------------
+  */
+
+  const [slideConfig, setSlideConfig] = useState([]);
   const [index, setIndex] = useState(0);
+
+  /*
+  |--------------------------------------------------------------------------
+  | CARREGAR SLIDES DA API
+  |--------------------------------------------------------------------------
+  */
+
+  useEffect(() => {
+    if (!informativo) {
+      return;
+    }
+
+    console.log("Informativo recebido:", informativo);
+
+    const slides = (informativo?.informativoById.slides || []).map((slide) => ({
+      id: slide.id,
+
+      indice: slide.indice,
+
+      titulo: slide.titulo || "",
+
+      tipo: slide.tipo || "texto",
+
+      texto: slide.texto || "",
+
+      lista: slide.lista || [],
+
+      imagem: slide.imagem || null,
+
+      /*
+       * Mantemos content para facilitar o uso
+       * do ApresentacaoCard.
+       */
+      content:
+        slide.tipo === "lista" || slide.tipo === "aviso"
+          ? slide.lista || []
+          : slide.texto || "",
+    }));
+
+    setSlideConfig(slides);
+    setIndex(0);
+  }, [informativo]);
+
+  /*
+  |--------------------------------------------------------------------------
+  | QUANTIDADE DE SLIDES
+  |--------------------------------------------------------------------------
+  */
 
   const qtdSlide = slideConfig.length;
 
-  // =========================
-  // CARREGAR SLIDES
-  // =========================
-
-  // useEffect(() => {
-  //   try {
-  //     const data = localStorage.getItem(STORAGE_KEY);
-
-  //     if (!data) {
-  //       localStorage.setItem(STORAGE_KEY, JSON.stringify(slidesInit));
-
-  //       setSlideConfig(slidesInit);
-  //       return;
-  //     }
-
-  //     const slides = JSON.parse(data);
-
-  //     if (!Array.isArray(slides)) {
-  //       console.error("Os dados salvos não são uma lista de slides.");
-  //       setSlideConfig([]);
-  //       return;
-  //     }
-
-  //     setSlideConfig(slides);
-  //   } catch (error) {
-  //     console.error("Erro ao carregar os slides:", error);
-  //     setSlideConfig([]);
-  //   }
-  // }, [slidesInit]);
-
-  // =========================
-  // VALIDAR ÍNDICE
-  // =========================
+  /*
+  |--------------------------------------------------------------------------
+  | VALIDAR ÍNDICE
+  |--------------------------------------------------------------------------
+  */
 
   useEffect(() => {
     if (qtdSlide === 0) {
@@ -63,9 +116,11 @@ const Apresentacao = () => {
     }
   }, [qtdSlide, index]);
 
-  // =========================
-  // SAIR DA APRESENTAÇÃO
-  // =========================
+  /*
+  |--------------------------------------------------------------------------
+  | SAIR DA APRESENTAÇÃO
+  |--------------------------------------------------------------------------
+  */
 
   const sairDaApresentacao = async () => {
     try {
@@ -73,33 +128,58 @@ const Apresentacao = () => {
         await document.exitFullscreen();
       }
 
-      setApresentando(false);
+      // setApresentando(false);
       setIndex(0);
       setPause(false);
-      navigate("/Editor");
+
+      /*
+       * Volta para o editor DO MESMO informativo.
+       */
+      navigate(`/editor/${id}`);
     } catch (error) {
       console.error("Não foi possível sair da tela cheia:", error);
     }
   };
 
-  // =========================
-  // PRÓXIMO SLIDE
-  // =========================
+  /*
+  |--------------------------------------------------------------------------
+  | PRÓXIMO SLIDE
+  |--------------------------------------------------------------------------
+  */
 
   const proximoSlide = () => {
+    if (qtdSlide === 0) {
+      return;
+    }
+
     setIndex((atual) => (atual === qtdSlide - 1 ? 0 : atual + 1));
   };
 
+  /*
+  |--------------------------------------------------------------------------
+  | SLIDE ANTERIOR
+  |--------------------------------------------------------------------------
+  */
+
   const slideAnterior = () => {
+    if (qtdSlide === 0) {
+      return;
+    }
+
     setIndex((atual) => (atual === 0 ? qtdSlide - 1 : atual - 1));
   };
 
-  // =========================
-  // REPRODUÇÃO AUTOMÁTICA
-  // =========================
+  /*
+  |--------------------------------------------------------------------------
+  | REPRODUÇÃO AUTOMÁTICA
+  |--------------------------------------------------------------------------
+  */
 
   useEffect(() => {
-    const time = Number(localStorage.getItem("time")) || 15;
+    const time =
+      Number(informativo?.tempo_exibicao) ||
+      Number(localStorage.getItem("time")) ||
+      15;
 
     if (!apresentando || qtdSlide <= 1 || pause) {
       return;
@@ -107,45 +187,99 @@ const Apresentacao = () => {
 
     const intervalo = setInterval(() => {
       setIndex((prev) => (prev + 1) % qtdSlide);
-    }, time * 1000);
+    }, time * 100);
 
     return () => {
       clearInterval(intervalo);
     };
-  }, [apresentando, qtdSlide, pause]);
+  }, [apresentando, qtdSlide, pause, informativo]);
 
-  // =========================
-  // SLIDE ATUAL
-  // =========================
+  /*
+  |--------------------------------------------------------------------------
+  | REDIRECIONAR SE NÃO ESTIVER APRESENTANDO
+  |--------------------------------------------------------------------------
+  */
 
-  const slideAtual = slideConfig[index];
-  console.log(slideAtual);
-
-   useEffect(() => {
+  useEffect(() => {
     if (!apresentando) {
       navigate("/");
     }
-  }, [apresentando]);
+  }, [apresentando, navigate]);
+
+  /*
+  |--------------------------------------------------------------------------
+  | LOADING
+  |--------------------------------------------------------------------------
+  */
+
+  if (isLoading) {
+    return (
+      <div className={style.slideContainer}>
+        <p>Carregando informativo...</p>
+      </div>
+    );
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | ERRO
+  |--------------------------------------------------------------------------
+  */
+
+  if (isError) {
+    console.error("Erro ao carregar informativo:", error);
+
+    return (
+      <div className={style.slideContainer}>
+        <p>Não foi possível carregar o informativo.</p>
+
+        <button type="button" onClick={() => navigate("/")}>
+          Voltar
+        </button>
+      </div>
+    );
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | SLIDE ATUAL
+  |--------------------------------------------------------------------------
+  */
+
+  const slideAtual = slideConfig[index];
+
+  /*
+  |--------------------------------------------------------------------------
+  | NENHUM SLIDE
+  |--------------------------------------------------------------------------
+  */
 
   if (!slideAtual) {
-    navigate("/");
-    return null;
+    return (
+      <div className={style.slideContainer}>
+        <p>Este informativo não possui slides.</p>
+
+        <button type="button" onClick={() => navigate(`/editor/${id}`)}>
+          Voltar para o editor
+        </button>
+      </div>
+    );
   }
- 
+
+  /*
+  |--------------------------------------------------------------------------
+  | RENDER
+  |--------------------------------------------------------------------------
+  */
 
   return (
     <div className={style.slideContainer}>
       <ApresentacaoCard
-        index={slideAtual?.indice}
-        content={
-          slideAtual?.content ||
-          slideAtual?.lista ||
-          slideAtual?.imagem ||
-          slideAtual?.texto
-        }
-        imagem={slideAtual?.preview}
-        title={slideAtual?.titulo}
-        type={slideAtual?.tipo}
+        index={slideAtual.indice}
+        content={slideAtual.content || slideAtual.imagem ||slideAtual.lista || slideAtual.texto}
+        imagem={slideAtual.imagem}
+        title={slideAtual.titulo}
+        type={slideAtual.tipo}
         view={true}
         editorArea={false}
         close={sairDaApresentacao}

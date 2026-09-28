@@ -27,7 +27,9 @@ import {
   faWarning,
 } from "@fortawesome/free-solid-svg-icons";
 
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+
+import { useQuery } from "@tanstack/react-query";
 
 import style from "./style.module.css";
 
@@ -36,47 +38,130 @@ import SortableSlide from "../../components/Sortable/SortablesSlide";
 
 import { UserContext } from "../../context/Context";
 import api from "../../services/api";
+import { buscarInformativosById } from "../../services/getInformativoById";
+
+/*
+|--------------------------------------------------------------------------
+| MOCK DO NOVO INFORMATIVO
+|--------------------------------------------------------------------------
+*/
+
+const MOCK_NOVO_INFORMATIVO = {
+  id: 0,
+
+  nome: "Novo informativo",
+
+  tempo_exibicao: 15,
+
+  slides: [
+    {
+      id: "new-1",
+
+      indice: 1,
+
+      titulo: "LICITAÇÕES E CONTRATOS",
+
+      tipo: "capa",
+
+      texto: "",
+
+      lista: null,
+
+      imagem: null,
+    },
+
+    {
+      id: "new-2",
+
+      indice: 2,
+
+      titulo: "PREGÕES DA PRÓXIMA SEMANA",
+
+      tipo: "lista",
+
+      texto: null,
+
+      lista: [
+        "Pregão eletrônico",
+        "Contratações públicas",
+        "Novas oportunidades",
+      ],
+
+      imagem: null,
+    },
+
+    {
+      id: "new-3",
+
+      indice: 3,
+
+      titulo: "AVISO",
+
+      tipo: "aviso",
+
+      texto: null,
+
+      lista: ["Acompanhe os novos editais"],
+
+      imagem: null,
+    },
+  ],
+};
 
 const Editor = () => {
-  const { slidesInit, setApresentando } = useContext(UserContext);
+  const { setApresentando } = useContext(UserContext);
 
   const navigate = useNavigate();
 
+  const { id } = useParams();
+
+  /*
+  |--------------------------------------------------------------------------
+  | MODO
+  |--------------------------------------------------------------------------
+  */
+
+  const isNovoInformativo = String(id) === "0";
+
+  /*
+  |--------------------------------------------------------------------------
+  | BUSCAR INFORMATIVO
+  |--------------------------------------------------------------------------
+  */
+
+  const {
+    data: informativoApi,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
+    queryKey: ["informativo", id],
+
+    queryFn: () => buscarInformativosById(id),
+
+    enabled: !!id && !isNovoInformativo,
+  });
+
+  /*
+  |--------------------------------------------------------------------------
+  | INFORMATIVO ATUAL
+  |--------------------------------------------------------------------------
+  */
+
+  const informativo = isNovoInformativo
+    ? MOCK_NOVO_INFORMATIVO
+    : informativoApi;
 
   /*
   |--------------------------------------------------------------------------
   | NORMALIZAÇÃO
   |--------------------------------------------------------------------------
-  |
-  | API:
-  |
-  | {
-  |   id,
-  |   indice,
-  |   titulo,
-  |   tipo,
-  |   texto,
-  |   lista,
-  |   imagem
-  | }
-  |
-  | Editor:
-  |
-  | {
-  |   id,
-  |   indice,
-  |   title,
-  |   type,
-  |   content,
-  |   imagem,
-  |   file
-  | }
-  |
   */
 
   const normalizarSlides = (slides) => {
     return (slides || []).map((slide) => ({
       id: slide.id,
+
       indice: slide.indice,
 
       title: slide.titulo || "",
@@ -100,37 +185,48 @@ const Editor = () => {
   |--------------------------------------------------------------------------
   */
 
-  const [slides, setSlides] = useState(normalizarSlides(slidesInit));
+  const [slides, setSlides] = useState([]);
 
-  const [selectedId, setSelectedId] = useState(slidesInit?.[0]?.id);
+  const [selectedId, setSelectedId] = useState(null);
 
   const [savedMessage, setSavedMessage] = useState("");
 
-  const [timeInfo, setTimeInfo] = useState(
-    localStorage.getItem("time") || "15",
-  );
+  const [timeInfo, setTimeInfo] = useState("15");
+  console.log(timeInfo)
 
   /*
   |--------------------------------------------------------------------------
-  | SINCRONIZA SLIDES VINDOS DA API
+  | CARREGAR DADOS
   |--------------------------------------------------------------------------
   */
 
-  useEffect(() => {
-    const novosSlides = normalizarSlides(slidesInit);
+useEffect(() => {
+  if (!informativo) {
+    return;
+  }
 
-    setSlides(novosSlides);
+  console.log("Informativo:", informativo);
 
-    if (novosSlides.length > 0) {
-      setSelectedId((currentSelectedId) => {
-        const existe = novosSlides.some(
-          (slide) => slide.id === currentSelectedId,
-        );
+  const slidesApi =
+    informativo?.informativoById?.slides ||
+    informativo?.slides ||
+    [];
 
-        return existe ? currentSelectedId : novosSlides[0].id;
-      });
-    }
-  }, [slidesInit]);
+  const novosSlides = normalizarSlides(slidesApi);
+
+  setSlides(novosSlides);
+
+  if (novosSlides.length > 0) {
+    setSelectedId(novosSlides[0].id);
+  }
+
+  const tempo =
+    informativo?.informativoById?.tempo_exibicao ??
+    informativo?.tempo_exibicao ??
+    15;
+
+  setTimeInfo(String(tempo));
+}, [informativo]);
 
   /*
   |--------------------------------------------------------------------------
@@ -142,15 +238,15 @@ const Editor = () => {
 
   /*
   |--------------------------------------------------------------------------
-  | GARANTE QUE SEMPRE EXISTE UM SLIDE SELECIONADO
+  | GARANTIR SLIDE SELECIONADO
   |--------------------------------------------------------------------------
   */
 
   useEffect(() => {
-    if (!selectedSlide && slides.length > 0) {
+    if (slides.length > 0 && !slides.some((slide) => slide.id === selectedId)) {
       setSelectedId(slides[0].id);
     }
-  }, [selectedSlide, slides]);
+  }, [slides, selectedId]);
 
   /*
   |--------------------------------------------------------------------------
@@ -166,7 +262,7 @@ const Editor = () => {
 
       setApresentando(true);
 
-      navigate("/informativo");
+      navigate(`/informativo/${id}`);
     } catch (error) {
       console.error("Não foi possível entrar em tela cheia:", error);
     }
@@ -198,10 +294,13 @@ const Editor = () => {
   */
 
   const updateContent = (value) => {
-    if (!selectedSlide) return;
+    if (!selectedSlide) {
+      return;
+    }
 
     updateSelectedSlide(
       "content",
+
       selectedSlide.type === "lista"
         ? value
             .split(",")
@@ -220,23 +319,35 @@ const Editor = () => {
   const handleImageChange = (event) => {
     const [file] = event.target.files;
 
-    if (!file) return;
+    if (!file) {
+      return;
+    }
 
     const previewUrl = URL.createObjectURL(file);
 
-    updateSelectedSlide("file", file);
-
-    updateSelectedSlide("imagem", previewUrl);
+    setSlides((currentSlides) =>
+      currentSlides.map((slide) =>
+        slide.id === selectedId
+          ? {
+              ...slide,
+              file,
+              imagem: previewUrl,
+            }
+          : slide,
+      ),
+    );
   };
 
   /*
   |--------------------------------------------------------------------------
-  | ALTERAR TIPO DO SLIDE
+  | ALTERAR TIPO
   |--------------------------------------------------------------------------
   */
 
   const handleTypeChange = (type) => {
-    if (!selectedSlide) return;
+    if (!selectedSlide) {
+      return;
+    }
 
     let content = "";
 
@@ -265,10 +376,14 @@ const Editor = () => {
         slide.id === selectedId
           ? {
               ...slide,
+
               type,
+
               content,
+
               file: null,
-              imagem: null,
+
+              imagem: type === "imagem" ? slide.imagem : null,
             }
           : slide,
       ),
@@ -282,7 +397,9 @@ const Editor = () => {
   */
 
   const updateListItem = (itemIndex, value) => {
-    if (!selectedSlide) return;
+    if (!selectedSlide) {
+      return;
+    }
 
     const nextContent = [
       ...(Array.isArray(selectedSlide.content) ? selectedSlide.content : [""]),
@@ -294,19 +411,25 @@ const Editor = () => {
   };
 
   const addListItem = () => {
-    if (!selectedSlide) return;
+    if (!selectedSlide) {
+      return;
+    }
 
     const content = Array.isArray(selectedSlide.content)
       ? selectedSlide.content
       : [];
 
-    if (content.length >= 4) return;
+    if (content.length >= 4) {
+      return;
+    }
 
     updateSelectedSlide("content", [...content, ""]);
   };
 
   const removeListItem = (itemIndex) => {
-    if (!selectedSlide) return;
+    if (!selectedSlide) {
+      return;
+    }
 
     const content = Array.isArray(selectedSlide.content)
       ? selectedSlide.content
@@ -320,6 +443,7 @@ const Editor = () => {
 
     updateSelectedSlide(
       "content",
+
       content.filter((_, index) => index !== itemIndex),
     );
   };
@@ -332,7 +456,7 @@ const Editor = () => {
 
   const addSlide = () => {
     const newSlide = {
-      id: Date.now(),
+      id: `new-${Date.now()}`,
 
       indice: slides.length + 1,
 
@@ -394,6 +518,10 @@ const Editor = () => {
 
       const newIndex = currentSlides.findIndex((slide) => slide.id === over.id);
 
+      if (oldIndex === -1 || newIndex === -1) {
+        return currentSlides;
+      }
+
       return arrayMove(currentSlides, oldIndex, newIndex);
     });
   };
@@ -408,9 +536,29 @@ const Editor = () => {
     try {
       const formData = new FormData();
 
-      formData.append("nome", "Meu informativo");
+      /*
+        |--------------------------------------------------------------
+        | INFORMATIVO
+        |--------------------------------------------------------------
+        */
+
+      // if (!isNovoInformativo) {
+      //   formData.append("id", String(id));
+      // }
+
+      formData.append("nome", informativo?.nome || "Meu informativo");
+
+      formData.append("tempo_exibicao", String(timeInfo));
+
+      /*
+        |--------------------------------------------------------------
+        | SLIDES
+        |--------------------------------------------------------------
+        */
 
       const slidesData = slides.map((slide, index) => ({
+        id: typeof slide.id === "number" ? slide.id : null,
+
         indice: index + 1,
 
         titulo: slide.title,
@@ -427,17 +575,53 @@ const Editor = () => {
 
       formData.append("slides", JSON.stringify(slidesData));
 
+      /*
+        |--------------------------------------------------------------
+        | IMAGENS
+        |--------------------------------------------------------------
+        */
+
       slides.forEach((slide, index) => {
         if (slide.type === "imagem" && slide.file) {
           formData.append(`imagem_${index + 1}`, slide.file);
         }
       });
 
-      const response = await api.post("/informativos", formData);
+      /*
+        |--------------------------------------------------------------
+        | DEBUG
+        |--------------------------------------------------------------
+        */
 
-      console.log("Informativo salvo:", response.data);
+      for (const [key, value] of formData.entries()) {
+        console.log(key, value);
+      }
 
-      setSavedMessage("Alterações salvas!");
+      /*
+        |--------------------------------------------------------------
+        | CRIAÇÃO
+        |--------------------------------------------------------------
+        */
+
+      if (isNovoInformativo) {
+        const response = await api.post("/informativo", formData);
+
+        console.log("Novo informativo criado:", response.data);
+
+        setSavedMessage("Informativo criado!");
+        navigate(`/editor/${response.data.id}`);
+      } else {
+        /*
+        |--------------------------------------------------------------
+        | ATUALIZAÇÃO
+        |--------------------------------------------------------------
+        */
+        const response = await api.put(`/informativo/${id}`, formData);
+
+        console.log("Informativo atualizado:", response.data);
+
+        setSavedMessage("Alterações salvas!");
+      }
 
       setTimeout(() => {
         setSavedMessage("");
@@ -454,21 +638,55 @@ const Editor = () => {
 
   /*
   |--------------------------------------------------------------------------
-  | TEMPO DE EXIBIÇÃO
+  | TEMPO
   |--------------------------------------------------------------------------
   */
 
-  const handleTimeChange = (event) => {
-    const value = event.target.value;
+  // const handleTimeChange = (event) => {
+  //   const value = event.target.value;
 
-    setTimeInfo(value);
+  //   setTimeInfo(value);
 
-    localStorage.setItem("time", value);
-  };
+  //   localStorage.setItem("time", value);
+  // };
 
   /*
   |--------------------------------------------------------------------------
-  | AGUARDA OS SLIDES
+  | LOADING
+  |--------------------------------------------------------------------------
+  */
+
+  if (isLoading && !isNovoInformativo) {
+    return (
+      <main className={style.editor}>
+        <p>Carregando informativo...</p>
+      </main>
+    );
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | ERRO
+  |--------------------------------------------------------------------------
+  */
+
+  if (isError && !isNovoInformativo) {
+    console.error(error);
+
+    return (
+      <main className={style.editor}>
+        <p>Erro ao carregar o informativo.</p>
+
+        <button type="button" onClick={() => navigate("/")}>
+          Voltar
+        </button>
+      </main>
+    );
+  }
+
+  /*
+  |--------------------------------------------------------------------------
+  | NENHUM SLIDE
   |--------------------------------------------------------------------------
   */
 
@@ -485,7 +703,7 @@ const Editor = () => {
   | RENDER
   |--------------------------------------------------------------------------
   */
-  console.log(selectedSlide)
+
   return (
     <main className={style.editor}>
       <header className={style.headerEditor}>
@@ -497,15 +715,14 @@ const Editor = () => {
           <div>
             <span className={style.eyebrow}>Painel Informativo</span>
 
-            <h1>Editor de Informativo</h1>
+            <h1>{informativo?.nome || "Novo informativo"}</h1>
 
-            <p>Organize os conteúdos que serão exibidos na TV.</p>
+            <p>
+              {isNovoInformativo
+                ? "Crie um novo informativo para exibição na TV."
+                : "Organize os conteúdos que serão exibidos na TV."}
+            </p>
           </div>
-        </div>
-        <div>
-          <p>
-            
-          </p>
         </div>
 
         <div className={style.containerBtnHeader}>
@@ -532,10 +749,6 @@ const Editor = () => {
       </header>
 
       <section className={style.editorLayout}>
-        {/* =====================================================
-            SIDEBAR
-        ===================================================== */}
-
         <aside className={style.slidePanel} aria-label="Lista de slides">
           <div className={style.panelHeading}>
             <div>
@@ -576,10 +789,6 @@ const Editor = () => {
           </button>
         </aside>
 
-        {/* =====================================================
-            WORKSPACE
-        ===================================================== */}
-
         <section className={style.workspace}>
           <div className={style.workspaceHeading}>
             <div>
@@ -599,8 +808,9 @@ const Editor = () => {
               <select
                 name="timeInfo"
                 id="timeInfo"
+                // defaultValue={informativo?.informativoById?.tempo_exibicao}
                 value={timeInfo}
-                onChange={handleTimeChange}
+                onChange={(e)=>setTimeInfo(e.target.value)}
               >
                 <option value="5">5 seg</option>
 
@@ -624,10 +834,6 @@ const Editor = () => {
           </div>
 
           <div className={style.editorGrid}>
-            {/* =================================================
-                FORMULÁRIO
-            ================================================= */}
-
             <form
               className={style.formCard}
               onSubmit={(event) => event.preventDefault()}
@@ -710,8 +916,6 @@ const Editor = () => {
                     )}
                   </div>
 
-                  {/* IMAGEM */}
-
                   {selectedSlide.type === "imagem" ? (
                     <input
                       type="file"
@@ -720,8 +924,6 @@ const Editor = () => {
                     />
                   ) : selectedSlide.type === "lista" ||
                     selectedSlide.type === "aviso" ? (
-                    /* LISTA */
-
                     <div className={style.listEditor}>
                       {(Array.isArray(selectedSlide.content)
                         ? selectedSlide.content
@@ -757,8 +959,6 @@ const Editor = () => {
                       ))}
                     </div>
                   ) : (
-                    /* TEXTO */
-
                     <input
                       type="text"
                       className={style.contentInput}
@@ -775,10 +975,6 @@ const Editor = () => {
               )}
             </form>
 
-            {/* =================================================
-                PREVIEW
-            ================================================= */}
-
             <div className={style.previewCard}>
               <div className={style.previewTopbar}>
                 <span>Prévia na tela</span>
@@ -788,16 +984,11 @@ const Editor = () => {
 
               <div className={style.templatePreview}>
                 <ApresentacaoCard
-                  index={selectedSlide?.indice}
-                  content={
-                    selectedSlide?.content ||
-                    selectedSlide?.lista ||
-                    selectedSlide?.imagem ||
-                    selectedSlide?.texto
-                  }
-                  imagem={selectedSlide?.preview}
-                  title={selectedSlide?.title}
-                  type={selectedSlide?.type}
+                  index={selectedSlide.indice}
+                  content={selectedSlide.content}
+                  imagem={selectedSlide.imagem}
+                  title={selectedSlide.title}
+                  type={selectedSlide.type}
                   view={true}
                   editorArea={true}
                   close={() => {}}

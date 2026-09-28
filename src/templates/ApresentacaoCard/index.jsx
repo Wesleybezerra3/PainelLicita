@@ -12,6 +12,7 @@ const ApresentacaoCard = ({
   content,
   imagem,
   title,
+  previewImg,
   type,
   view,
   close,
@@ -31,6 +32,21 @@ const ApresentacaoCard = ({
     proximoSlide,
     slideAnterior,
   );
+
+  const fonteImagem =
+    (typeof previewImg === "string" && previewImg) ||
+    (typeof imagem === "string" && imagem) ||
+    (typeof content === "string" && content) ||
+    "";
+
+  const imagemSrc = fonteImagem
+    ? fonteImagem.startsWith("blob:") || /^https?:\/\//i.test(fonteImagem)
+      ? fonteImagem
+      : `http://192.168.88.122:3000${
+          fonteImagem.startsWith("/") ? "" : "/"
+        }${fonteImagem}`
+    : null;
+
   return (
     <SlideCanvas editorArea={editorArea}>
       <div
@@ -91,10 +107,10 @@ const ApresentacaoCard = ({
             {type === "capa" && <p className={style.slideTitle}>{title}</p>}
 
             {type === "imagem" ? (
-              content ? (
+              imagemSrc ? (
                 <img
                   className={style.contentImage}
-                  src={`http://192.168.88.133:3000${content}`}
+                  src={imagemSrc}
                   alt={title || `Conteúdo do slide ${index}`}
                 />
               ) : (
